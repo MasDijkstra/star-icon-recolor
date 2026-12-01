@@ -7,14 +7,23 @@ final class IconRecolorer
 	static final float MIN_SATURATION = 0.1f;
 	static final float MIN_BRIGHTNESS = 0.15f;
 	static final float MAX_HUE_DISTANCE = 30f / 360f;
+	static final float MIN_FACE_BRIGHTNESS = 0.85f;
+	static final float MAX_FACE_SATURATION = 0.4f;
 
 	private static final int GAMUT_STEPS = 16;
+	private static final double OUTLINE_LIGHTNESS = 0.25;
+	private static final double OUTLINE_FADE = 0.1;
 
 	private IconRecolorer()
 	{
 	}
 
 	static int[] recolor(int[] pixels, Color stock, Color target)
+	{
+		return recolor(pixels, stock, target, 1, 1, 1);
+	}
+
+	static int[] recolor(int[] pixels, Color stock, Color target, double shadows, double highlights, double faceTint)
 	{
 		int[] result = pixels.clone();
 		float stockHue = toHsb(stock.getRGB())[0];
@@ -32,11 +41,17 @@ final class IconRecolorer
 			float[] hsb = toHsb(pixel);
 			if (hsb[1] < MIN_SATURATION || hsb[2] < MIN_BRIGHTNESS || hueDistance(hsb[0], stockHue) > MAX_HUE_DISTANCE)
 			{
+				if (faceTint != 1 && hsb[2] >= MIN_FACE_BRIGHTNESS && hsb[1] < MAX_FACE_SATURATION)
+				{
+					double[] face = toOklch(pixel);
+					int rgb = fromOklch(face[0], face[1] * faceTint, face[2]);
+					result[i] = rgb == 0 ? 1 : rgb;
+				}
 				continue;
 			}
 
 			double[] lch = toOklch(pixel);
-			double lightness = remapLightness(lch[0], stockLch[0], targetLch[0]);
+			double lightness = adjustShading(remapLightness(lch[0], stockLch[0], targetLch[0]), lch[0], targetLch[0], shadows, highlights);
 			double chroma = stockLch[1] == 0 ? 0 : targetLch[1] * lch[1] / stockLch[1];
 			double hue = targetLch[2] + lch[2] - stockLch[2];
 			int rgb = fromOklch(lightness, chroma, hue);
@@ -53,6 +68,17 @@ final class IconRecolorer
 			return clamp(target + (lightness - stock) * (1 - target) / (1 - stock));
 		}
 		return clamp(lightness * target / stock);
+	}
+
+	static double adjustShading(double lightness, double original, double target, double shadows, double highlights)
+	{
+		double offset = lightness - target;
+		if (offset >= 0)
+		{
+			return clamp(target + offset * highlights);
+		}
+		double weight = clamp((original - OUTLINE_LIGHTNESS) / OUTLINE_FADE);
+		return clamp(target + offset * (1 + (shadows - 1) * weight));
 	}
 
 	static float hueDistance(float a, float b)

@@ -12,7 +12,7 @@ enum StarIcon
 	QUEST_LIST(
 		SpriteID.SideiconsInterface.QUESTS,
 		SpriteID.AchievementDiaryIcons.BLUE_QUESTS,
-		StarColor.LIGHT_BLUE,
+		StarColor.BLUE,
 		StarIconRecolorConfig::questListColor
 	);
 

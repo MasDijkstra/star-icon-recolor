@@ -1,7 +1,6 @@
 package com.stariconrecolor;
 
 import com.google.inject.Provides;
-import java.awt.Color;
 import java.util.HashMap;
 import java.util.Map;
 import javax.inject.Inject;
@@ -77,26 +76,37 @@ public class StarIconRecolorPlugin extends Plugin
 		for (StarIcon icon : StarIcon.values())
 		{
 			StarColor color = icon.getColorSetting().apply(config);
-			for (int spriteId : icon.getSpriteIds())
+			if (color == icon.getStockColor())
 			{
-				if (color == icon.getStockColor())
+				for (int spriteId : icon.getSpriteIds())
 				{
 					overrides.remove(spriteId);
-					continue;
 				}
-
-				SpritePixels original = getOriginalSprite(spriteId);
-				if (original == null)
-				{
-					log.debug("Sprite {} is not available", spriteId);
-					continue;
-				}
-				overrides.put(spriteId, recolorSprite(original, icon.getStockColor().getColor(), color.getColor()));
+				continue;
 			}
+
+			StarStyle tabStyle = color.getTabStyle();
+			StarStyle buttonStyle = color.getButtonStyle();
+			applyOverride(overrides, icon.getTabSpriteId(), tabStyle.getBase().getTabSpriteId(), tabStyle);
+			applyOverride(overrides, icon.getButtonSpriteId(), buttonStyle.getBase().getButtonSpriteId(), buttonStyle);
 		}
 
 		client.getWidgetSpriteCache().reset();
 		return true;
+	}
+
+	private void applyOverride(Map<Integer, SpritePixels> overrides, int spriteId, int baseSpriteId, StarStyle style)
+	{
+		SpritePixels original = getOriginalSprite(spriteId);
+		SpritePixels base = getOriginalSprite(baseSpriteId);
+		if (original == null || base == null || base.getWidth() != original.getWidth() || base.getHeight() != original.getHeight())
+		{
+			log.debug("Sprite {} cannot replace sprite {}", baseSpriteId, spriteId);
+			overrides.remove(spriteId);
+			return;
+		}
+
+		overrides.put(spriteId, createSprite(original, style.apply(base.getPixels())));
 	}
 
 	private void removeOverrides()
@@ -131,9 +141,8 @@ public class StarIconRecolorPlugin extends Plugin
 		return sprites[0];
 	}
 
-	private SpritePixels recolorSprite(SpritePixels original, Color stock, Color target)
+	private SpritePixels createSprite(SpritePixels original, int[] pixels)
 	{
-		int[] pixels = IconRecolorer.recolor(original.getPixels(), stock, target);
 		SpritePixels sprite = client.createSpritePixels(pixels, original.getWidth(), original.getHeight());
 		sprite.setOffsetX(original.getOffsetX());
 		sprite.setOffsetY(original.getOffsetY());
