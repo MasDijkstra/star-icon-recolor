@@ -11,8 +11,6 @@ final class IconRecolorer
 	static final float MAX_FACE_SATURATION = 0.4f;
 
 	private static final int GAMUT_STEPS = 16;
-	private static final double OUTLINE_LIGHTNESS = 0.25;
-	private static final double OUTLINE_FADE = 0.1;
 
 	private IconRecolorer()
 	{
@@ -20,10 +18,10 @@ final class IconRecolorer
 
 	static int[] recolor(int[] pixels, Color stock, Color target)
 	{
-		return recolor(pixels, stock, target, 1, 1, 1);
+		return recolor(pixels, stock, target, 1, 1);
 	}
 
-	static int[] recolor(int[] pixels, Color stock, Color target, double shadows, double highlights, double faceTint)
+	static int[] recolor(int[] pixels, Color stock, Color target, double highlights, double faceTint)
 	{
 		int[] result = pixels.clone();
 		float stockHue = toHsb(stock.getRGB())[0];
@@ -51,7 +49,7 @@ final class IconRecolorer
 			}
 
 			double[] lch = toOklch(pixel);
-			double lightness = adjustShading(remapLightness(lch[0], stockLch[0], targetLch[0]), lch[0], targetLch[0], shadows, highlights);
+			double lightness = raiseHighlights(remapLightness(lch[0], stockLch[0], targetLch[0]), targetLch[0], highlights);
 			double chroma = stockLch[1] == 0 ? 0 : targetLch[1] * lch[1] / stockLch[1];
 			double hue = targetLch[2] + lch[2] - stockLch[2];
 			int rgb = fromOklch(lightness, chroma, hue);
@@ -70,15 +68,13 @@ final class IconRecolorer
 		return clamp(lightness * target / stock);
 	}
 
-	static double adjustShading(double lightness, double original, double target, double shadows, double highlights)
+	static double raiseHighlights(double lightness, double target, double highlights)
 	{
-		double offset = lightness - target;
-		if (offset >= 0)
+		if (lightness <= target)
 		{
-			return clamp(target + offset * highlights);
+			return lightness;
 		}
-		double weight = clamp((original - OUTLINE_LIGHTNESS) / OUTLINE_FADE);
-		return clamp(target + offset * (1 + (shadows - 1) * weight));
+		return clamp(target + (lightness - target) * highlights);
 	}
 
 	static float hueDistance(float a, float b)

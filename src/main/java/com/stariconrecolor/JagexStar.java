@@ -7,12 +7,12 @@ import net.runelite.api.gameval.SpriteID;
 @Getter
 enum JagexStar
 {
-	BLUE(SpriteID.SideiconsInterface.QUESTS, SpriteID.AchievementDiaryIcons.BLUE_QUESTS, 0x4444E6),
-	GREEN(SpriteID.SideiconsInterface.ACHIEVEMENT_DIARIES, SpriteID.AchievementDiaryIcons.GREEN_ACHIEVEMENT_DIARIES, 0x3CAB3C),
-	RED(SpriteID.SideiconsInterface.MINIGAMES, SpriteID.AchievementDiaryIcons.RED_MINIGAMES, 0xD03C3C),
-	ORANGE(SpriteID.SideiconsInterface.ADVENTURE_PATHS, SpriteID.AchievementDiaryIcons.ORANGE_ADVENTURE_PATHS, 0xE99424),
-	BROWN(SpriteID.SideiconsInterface.CHARACTER_SUMMARY, SpriteID.AchievementDiaryIcons.BROWN_CHARACTER_SUMMARY, 0x686352),
-	PURPLE(SpriteID.SideiconsInterface.KOUREND, SpriteID.AchievementDiaryIcons.PURPLE_KOUREND, 0x842DD5);
+	QUESTS(SpriteID.SideiconsInterface.QUESTS, SpriteID.AchievementDiaryIcons.BLUE_QUESTS, 0x4444E6),
+	ACHIEVEMENT_DIARIES(SpriteID.SideiconsInterface.ACHIEVEMENT_DIARIES, SpriteID.AchievementDiaryIcons.GREEN_ACHIEVEMENT_DIARIES, 0x3CAB3C),
+	MINIGAMES(SpriteID.SideiconsInterface.MINIGAMES, SpriteID.AchievementDiaryIcons.RED_MINIGAMES, 0xD03C3C),
+	ADVENTURE_PATHS(SpriteID.SideiconsInterface.ADVENTURE_PATHS, SpriteID.AchievementDiaryIcons.ORANGE_ADVENTURE_PATHS, 0xE99424),
+	CHARACTER_SUMMARY(SpriteID.SideiconsInterface.CHARACTER_SUMMARY, SpriteID.AchievementDiaryIcons.BROWN_CHARACTER_SUMMARY, 0x686352),
+	KOUREND(SpriteID.SideiconsInterface.KOUREND, SpriteID.AchievementDiaryIcons.PURPLE_KOUREND, 0x842DD5);
 
 	private final int tabSpriteId;
 	private final int buttonSpriteId;
