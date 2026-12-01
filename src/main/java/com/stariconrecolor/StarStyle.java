@@ -10,18 +10,17 @@ class StarStyle
 {
 	JagexStar base;
 	Color targetColor;
-	double shadows;
 	double highlights;
 	double faceTint;
 
 	static StarStyle exact(JagexStar base)
 	{
-		return new StarStyle(base, null, 1, 1, 1);
+		return new StarStyle(base, null, 1, 1);
 	}
 
 	static StarStyle recolor(JagexStar base, int rgb)
 	{
-		return new StarStyle(base, new Color(rgb), 1, 1, 1);
+		return new StarStyle(base, new Color(rgb), 1, 1);
 	}
 
 	boolean isRecolored()
@@ -35,6 +34,6 @@ class StarStyle
 		{
 			return basePixels.clone();
 		}
-		return IconRecolorer.recolor(basePixels, base.getColor(), targetColor, shadows, highlights, faceTint);
+		return IconRecolorer.recolor(basePixels, base.getColor(), targetColor, highlights, faceTint);
 	}
 }
