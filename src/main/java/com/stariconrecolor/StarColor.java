@@ -8,7 +8,7 @@ import lombok.RequiredArgsConstructor;
 public enum StarColor
 {
 	LIGHT_BLUE("Light Blue", new Color(67, 68, 230)),
-	PINK("Pink", new Color(230, 80, 168));
+	PINK("Pink", new Color(217, 58, 120));
 
 	private final String name;
 

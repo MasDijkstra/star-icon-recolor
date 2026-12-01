@@ -8,6 +8,8 @@ final class IconRecolorer
 	static final float MIN_BRIGHTNESS = 0.15f;
 	static final float MAX_HUE_DISTANCE = 30f / 360f;
 
+	private static final int GAMUT_STEPS = 16;
+
 	private IconRecolorer()
 	{
 	}
@@ -15,11 +17,9 @@ final class IconRecolorer
 	static int[] recolor(int[] pixels, Color stock, Color target)
 	{
 		int[] result = pixels.clone();
-		float[] stockHsb = toHsb(stock.getRGB());
-		float[] targetHsb = toHsb(target.getRGB());
-		float hueShift = targetHsb[0] - stockHsb[0];
-		float saturationScale = targetHsb[1] / stockHsb[1];
-		float brightnessScale = targetHsb[2] / stockHsb[2];
+		float stockHue = toHsb(stock.getRGB())[0];
+		double[] stockLch = toOklch(stock.getRGB());
+		double[] targetLch = toOklch(target.getRGB());
 
 		for (int i = 0; i < pixels.length; i++)
 		{
@@ -30,19 +30,29 @@ final class IconRecolorer
 			}
 
 			float[] hsb = toHsb(pixel);
-			if (hsb[1] < MIN_SATURATION || hsb[2] < MIN_BRIGHTNESS || hueDistance(hsb[0], stockHsb[0]) > MAX_HUE_DISTANCE)
+			if (hsb[1] < MIN_SATURATION || hsb[2] < MIN_BRIGHTNESS || hueDistance(hsb[0], stockHue) > MAX_HUE_DISTANCE)
 			{
 				continue;
 			}
 
-			float hue = hsb[0] + hueShift;
-			float saturation = clamp(hsb[1] * saturationScale);
-			float brightness = clamp(hsb[2] * brightnessScale);
-			int rgb = Color.HSBtoRGB(hue, saturation, brightness) & 0xFFFFFF;
+			double[] lch = toOklch(pixel);
+			double lightness = remapLightness(lch[0], stockLch[0], targetLch[0]);
+			double chroma = stockLch[1] == 0 ? 0 : targetLch[1] * lch[1] / stockLch[1];
+			double hue = targetLch[2] + lch[2] - stockLch[2];
+			int rgb = fromOklch(lightness, chroma, hue);
 			result[i] = rgb == 0 ? 1 : rgb;
 		}
 
 		return result;
+	}
+
+	static double remapLightness(double lightness, double stock, double target)
+	{
+		if (lightness >= stock)
+		{
+			return clamp(target + (lightness - stock) * (1 - target) / (1 - stock));
+		}
+		return clamp(lightness * target / stock);
 	}
 
 	static float hueDistance(float a, float b)
@@ -51,13 +61,94 @@ final class IconRecolorer
 		return Math.min(distance, 1f - distance);
 	}
 
+	static double[] toOklch(int rgb)
+	{
+		double r = toLinear((rgb >> 16) & 0xFF);
+		double g = toLinear((rgb >> 8) & 0xFF);
+		double b = toLinear(rgb & 0xFF);
+
+		double l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+		double m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+		double s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+
+		double lightness = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s;
+		double labA = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s;
+		double labB = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
+		return new double[]{lightness, Math.hypot(labA, labB), Math.atan2(labB, labA)};
+	}
+
+	private static int fromOklch(double lightness, double chroma, double hue)
+	{
+		double low = 0;
+		double high = 1;
+		double[] linear = toLinearRgb(lightness, chroma, hue);
+		if (!inGamut(linear))
+		{
+			for (int step = 0; step < GAMUT_STEPS; step++)
+			{
+				double mid = (low + high) / 2;
+				if (inGamut(toLinearRgb(lightness, chroma * mid, hue)))
+				{
+					low = mid;
+				}
+				else
+				{
+					high = mid;
+				}
+			}
+			linear = toLinearRgb(lightness, chroma * low, hue);
+		}
+		return (toSrgb(linear[0]) << 16) | (toSrgb(linear[1]) << 8) | toSrgb(linear[2]);
+	}
+
+	private static double[] toLinearRgb(double lightness, double chroma, double hue)
+	{
+		double labA = chroma * Math.cos(hue);
+		double labB = chroma * Math.sin(hue);
+
+		double l = Math.pow(lightness + 0.3963377774 * labA + 0.2158037573 * labB, 3);
+		double m = Math.pow(lightness - 0.1055613458 * labA - 0.0638541728 * labB, 3);
+		double s = Math.pow(lightness - 0.0894841775 * labA - 1.2914855480 * labB, 3);
+
+		return new double[]{
+			4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+			-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+			-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s
+		};
+	}
+
+	private static boolean inGamut(double[] linear)
+	{
+		for (double channel : linear)
+		{
+			if (channel < -0.0001 || channel > 1.0001)
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static double toLinear(int channel)
+	{
+		double c = channel / 255.0;
+		return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+	}
+
+	private static int toSrgb(double linear)
+	{
+		double c = clamp(linear);
+		double srgb = c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
+		return (int) Math.round(clamp(srgb) * 255);
+	}
+
 	private static float[] toHsb(int rgb)
 	{
 		return Color.RGBtoHSB((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF, null);
 	}
 
-	private static float clamp(float value)
+	private static double clamp(double value)
 	{
-		return Math.max(0f, Math.min(1f, value));
+		return Math.max(0, Math.min(1, value));
 	}
 }

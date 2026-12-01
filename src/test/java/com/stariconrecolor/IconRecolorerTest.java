@@ -57,9 +57,25 @@ public class IconRecolorerTest
 	public void buttonShadingIsPreserved()
 	{
 		int[] result = IconRecolorer.recolor(BUTTON, STOCK, PINK);
-		float[] base = hsb(result[4]);
-		assertTrue(hsb(result[7])[2] < base[2]);
-		assertTrue(hsb(result[8])[1] < base[1]);
+		double base = lightness(result[4]);
+		assertTrue(lightness(result[7]) < base);
+		assertTrue(lightness(result[8]) > base);
+	}
+
+	@Test
+	public void lightTargetsKeepHighlightsBelowWhite()
+	{
+		int[] result = IconRecolorer.recolor(BUTTON, STOCK, new Color(0xE8C21C));
+		assertTrue(lightness(result[8]) > lightness(result[4]));
+		assertTrue(lightness(result[8]) < 0.99);
+	}
+
+	@Test
+	public void grayTargetsKeepShading()
+	{
+		int[] result = IconRecolorer.recolor(BUTTON, STOCK, new Color(0x303030));
+		assertTrue(lightness(result[7]) < lightness(result[4]));
+		assertTrue(lightness(result[8]) > lightness(result[4]));
 	}
 
 	@Test
@@ -88,7 +104,12 @@ public class IconRecolorerTest
 	{
 		int[] medallion = IconRecolorer.recolor(MEDALLION, STOCK, PINK);
 		int[] button = IconRecolorer.recolor(BUTTON, STOCK, PINK);
-		assertTrue(hsb(medallion[6])[1] < hsb(button[4])[1]);
+		assertTrue(lightness(medallion[6]) > lightness(button[4]));
+	}
+
+	private static double lightness(int rgb)
+	{
+		return IconRecolorer.toOklch(rgb)[0];
 	}
 
 	@Test
