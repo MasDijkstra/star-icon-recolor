@@ -1,0 +1,131 @@
+package com.stariconrecolor;
+
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
+import java.awt.Color;
+import org.junit.Test;
+
+public class IconRecolorerTest
+{
+	private static final Color STOCK = StarColor.LIGHT_BLUE.getColor();
+	private static final Color PINK = StarColor.PINK.getColor();
+
+	private static final int TRANSPARENT = 0;
+	private static final int OUTLINE = 0x000001;
+	private static final int SHADOW = 0x1D1D1D;
+	private static final int GLINT = 0xF8F2EB;
+	private static final int BASE = 0x4444E6;
+	private static final int DARK = 0x4040CA;
+	private static final int LIGHT = 0x9F9BEA;
+
+	private static final int[] BUTTON = {
+		TRANSPARENT, OUTLINE, SHADOW, GLINT, BASE, BASE, BASE, DARK, LIGHT
+	};
+
+	private static final int FACE = 0xFAF5C5;
+	private static final int FACE_LIGHT = 0xFBECAE;
+	private static final int SILVER = 0xABABAE;
+	private static final int MEDALLION_BASE = 0x7677F5;
+	private static final int MEDALLION_DEEP = 0x3F5BFE;
+	private static final int RIM = 0x6762CB;
+
+	private static final int[] MEDALLION = {
+		TRANSPARENT, 0x0E0E0E, 0x1C1C1C, SILVER, FACE, FACE_LIGHT,
+		MEDALLION_BASE, MEDALLION_DEEP, RIM
+	};
+
+	@Test
+	public void buttonBaseBecomesTarget()
+	{
+		int[] result = IconRecolorer.recolor(BUTTON, STOCK, PINK);
+		assertClose(PINK.getRGB() & 0xFFFFFF, result[4]);
+	}
+
+	@Test
+	public void buttonNonColoredPixelsAreUntouched()
+	{
+		int[] result = IconRecolorer.recolor(BUTTON, STOCK, PINK);
+		assertEquals(TRANSPARENT, result[0]);
+		assertEquals(OUTLINE, result[1]);
+		assertEquals(SHADOW, result[2]);
+		assertEquals(GLINT, result[3]);
+	}
+
+	@Test
+	public void buttonShadingIsPreserved()
+	{
+		int[] result = IconRecolorer.recolor(BUTTON, STOCK, PINK);
+		float[] base = hsb(result[4]);
+		assertTrue(hsb(result[7])[2] < base[2]);
+		assertTrue(hsb(result[8])[1] < base[1]);
+	}
+
+	@Test
+	public void medallionFaceAndSilverAreUntouched()
+	{
+		int[] result = IconRecolorer.recolor(MEDALLION, STOCK, PINK);
+		for (int i = 0; i <= 5; i++)
+		{
+			assertEquals(MEDALLION[i], result[i]);
+		}
+	}
+
+	@Test
+	public void medallionStarAndRimBecomePink()
+	{
+		float pinkHue = hsb(PINK.getRGB() & 0xFFFFFF)[0];
+		int[] result = IconRecolorer.recolor(MEDALLION, STOCK, PINK);
+		for (int i = 6; i < MEDALLION.length; i++)
+		{
+			assertTrue(IconRecolorer.hueDistance(hsb(result[i])[0], pinkHue) < 20f / 360f);
+		}
+	}
+
+	@Test
+	public void medallionKeepsItsLighterShadeRelativeToButton()
+	{
+		int[] medallion = IconRecolorer.recolor(MEDALLION, STOCK, PINK);
+		int[] button = IconRecolorer.recolor(BUTTON, STOCK, PINK);
+		assertTrue(hsb(medallion[6])[1] < hsb(button[4])[1]);
+	}
+
+	@Test
+	public void recoloringToStockKeepsIcons()
+	{
+		int[] button = IconRecolorer.recolor(BUTTON, STOCK, STOCK);
+		int[] medallion = IconRecolorer.recolor(MEDALLION, STOCK, STOCK);
+		for (int i = 0; i < BUTTON.length; i++)
+		{
+			assertClose(BUTTON[i], button[i]);
+		}
+		for (int i = 0; i < MEDALLION.length; i++)
+		{
+			assertClose(MEDALLION[i], medallion[i]);
+		}
+	}
+
+	@Test
+	public void inputIsNotModified()
+	{
+		int[] copy = MEDALLION.clone();
+		IconRecolorer.recolor(MEDALLION, STOCK, PINK);
+		assertArrayEquals(copy, MEDALLION);
+	}
+
+	private static float[] hsb(int rgb)
+	{
+		return Color.RGBtoHSB((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF, null);
+	}
+
+	private static void assertClose(int expected, int actual)
+	{
+		for (int shift = 0; shift <= 16; shift += 8)
+		{
+			int e = (expected >> shift) & 0xFF;
+			int a = (actual >> shift) & 0xFF;
+			assertTrue(String.format("expected #%06X but was #%06X", expected, actual), Math.abs(e - a) <= 2);
+		}
+	}
+}
