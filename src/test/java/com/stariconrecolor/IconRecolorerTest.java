@@ -9,8 +9,8 @@ import org.junit.Test;
 
 public class IconRecolorerTest
 {
-	private static final Color STOCK = StarColor.LIGHT_BLUE.getColor();
-	private static final Color PINK = StarColor.PINK.getColor();
+	private static final Color STOCK = JagexStar.BLUE.getColor();
+	private static final Color PINK = StarColor.PINK.getTabStyle().getTargetColor();
 
 	private static final int TRANSPARENT = 0;
 	private static final int OUTLINE = 0x000001;
@@ -125,6 +125,54 @@ public class IconRecolorerTest
 		{
 			assertClose(MEDALLION[i], medallion[i]);
 		}
+	}
+
+	@Test
+	public void liftingShadowsLightensDarkShades()
+	{
+		int[] normal = IconRecolorer.recolor(BUTTON, STOCK, PINK);
+		int[] lifted = IconRecolorer.recolor(BUTTON, STOCK, PINK, 0.5, 1, 1);
+		assertTrue(lightness(lifted[7]) > lightness(normal[7]));
+		assertClose(normal[4], lifted[4]);
+		assertClose(normal[8], lifted[8]);
+	}
+
+	@Test
+	public void raisingHighlightsLightensLightShades()
+	{
+		int[] normal = IconRecolorer.recolor(BUTTON, STOCK, PINK);
+		int[] raised = IconRecolorer.recolor(BUTTON, STOCK, PINK, 1, 1.5, 1);
+		assertTrue(lightness(raised[8]) > lightness(normal[8]));
+		assertClose(normal[4], raised[4]);
+		assertClose(normal[7], raised[7]);
+	}
+
+	@Test
+	public void liftingShadowsKeepsOutlinesDark()
+	{
+		int[] outline = {0x290B46};
+		Color purple = new Color(0x842DD5);
+		Color yellow = new Color(0xF5C400);
+		assertClose(IconRecolorer.recolor(outline, purple, yellow)[0], IconRecolorer.recolor(outline, purple, yellow, 0.5, 1, 1)[0]);
+	}
+
+	@Test
+	public void faceTintWhitensTheFace()
+	{
+		int[] normal = IconRecolorer.recolor(MEDALLION, STOCK, PINK);
+		int[] whitened = IconRecolorer.recolor(MEDALLION, STOCK, PINK, 1, 1, 0.4);
+		assertTrue(chroma(whitened[4]) < chroma(FACE));
+		assertEquals(lightness(FACE), lightness(whitened[4]), 0.01);
+		for (int i = 6; i < MEDALLION.length; i++)
+		{
+			assertEquals(normal[i], whitened[i]);
+		}
+		assertEquals(MEDALLION[1], whitened[1]);
+	}
+
+	private static double chroma(int rgb)
+	{
+		return IconRecolorer.toOklch(rgb)[1];
 	}
 
 	@Test

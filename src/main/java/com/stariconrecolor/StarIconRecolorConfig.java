@@ -17,6 +17,6 @@ public interface StarIconRecolorConfig extends Config
 	)
 	default StarColor questListColor()
 	{
-		return StarColor.LIGHT_BLUE;
+		return StarColor.BLUE;
 	}
 }
