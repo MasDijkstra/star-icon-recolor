@@ -34,7 +34,7 @@ public interface StarIconRecolorConfig extends Config
 	@ConfigItem(
 		keyName = "achievementDiaryColor",
 		name = "Achievement Diaries",
-		description = "Color of the Achievement Diary star icon. Default: Green",
+		description = "Color of the Achievement Diaries star icon. Default: Green",
 		position = 2
 	)
 	default StarColor achievementDiaryColor()

@@ -19,7 +19,7 @@ import net.runelite.client.plugins.PluginDescriptor;
 @Slf4j
 @PluginDescriptor(
 	name = "Star Icon Recolor",
-	description = "Recolors the Character Summary, Quest List and Achievement Diary star icons to colors of your choice",
+	description = "Recolors the Character Summary, Quest List and Achievement Diaries star icons to colors of your choice",
 	tags = {"quest", "diary", "achievement", "character summary", "tab", "stone", "icon", "recolor", "color"}
 )
 public class StarIconRecolorPlugin extends Plugin
@@ -78,10 +78,7 @@ public class StarIconRecolorPlugin extends Plugin
 			StarColor color = icon.getColorSetting().apply(config);
 			if (color == icon.getStockColor())
 			{
-				for (int spriteId : icon.getSpriteIds())
-				{
-					overrides.remove(spriteId);
-				}
+				removeIconOverrides(overrides, icon);
 				continue;
 			}
 
@@ -114,13 +111,18 @@ public class StarIconRecolorPlugin extends Plugin
 		Map<Integer, SpritePixels> overrides = client.getSpriteOverrides();
 		for (StarIcon icon : StarIcon.values())
 		{
-			for (int spriteId : icon.getSpriteIds())
-			{
-				overrides.remove(spriteId);
-			}
+			removeIconOverrides(overrides, icon);
 		}
 		client.getWidgetSpriteCache().reset();
 		originalSprites.clear();
+	}
+
+	private static void removeIconOverrides(Map<Integer, SpritePixels> overrides, StarIcon icon)
+	{
+		for (int spriteId : icon.getSpriteIds())
+		{
+			overrides.remove(spriteId);
+		}
 	}
 
 	private SpritePixels getOriginalSprite(int spriteId)

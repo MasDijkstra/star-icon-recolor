@@ -4,12 +4,11 @@ import java.awt.Color;
 
 final class IconRecolorer
 {
-	static final float MIN_SATURATION = 0.1f;
-	static final float MIN_BRIGHTNESS = 0.15f;
-	static final float MAX_HUE_DISTANCE = 30f / 360f;
-	static final float MIN_FACE_BRIGHTNESS = 0.85f;
-	static final float MAX_FACE_SATURATION = 0.4f;
-
+	private static final float MIN_SATURATION = 0.1f;
+	private static final float MIN_BRIGHTNESS = 0.15f;
+	private static final float MAX_HUE_DISTANCE = 30f / 360f;
+	private static final float MIN_FACE_BRIGHTNESS = 0.85f;
+	private static final float MAX_FACE_SATURATION = 0.4f;
 	private static final int GAMUT_STEPS = 16;
 
 	private IconRecolorer()
@@ -37,29 +36,45 @@ final class IconRecolorer
 			}
 
 			float[] hsb = toHsb(pixel);
-			if (hsb[1] < MIN_SATURATION || hsb[2] < MIN_BRIGHTNESS || hueDistance(hsb[0], stockHue) > MAX_HUE_DISTANCE)
+			if (matchesStock(hsb, stockHue))
 			{
-				if (faceTint != 1 && hsb[2] >= MIN_FACE_BRIGHTNESS && hsb[1] < MAX_FACE_SATURATION)
-				{
-					double[] face = toOklch(pixel);
-					int rgb = fromOklch(face[0], face[1] * faceTint, face[2]);
-					result[i] = rgb == 0 ? 1 : rgb;
-				}
-				continue;
+				result[i] = recolorPixel(pixel, stockLch, targetLch, highlights);
 			}
-
-			double[] lch = toOklch(pixel);
-			double lightness = raiseHighlights(remapLightness(lch[0], stockLch[0], targetLch[0]), targetLch[0], highlights);
-			double chroma = stockLch[1] == 0 ? 0 : targetLch[1] * lch[1] / stockLch[1];
-			double hue = targetLch[2] + lch[2] - stockLch[2];
-			int rgb = fromOklch(lightness, chroma, hue);
-			result[i] = rgb == 0 ? 1 : rgb;
+			else if (faceTint != 1 && isFace(hsb))
+			{
+				result[i] = tintFace(pixel, faceTint);
+			}
 		}
 
 		return result;
 	}
 
-	static double remapLightness(double lightness, double stock, double target)
+	private static boolean matchesStock(float[] hsb, float stockHue)
+	{
+		return hsb[1] >= MIN_SATURATION && hsb[2] >= MIN_BRIGHTNESS && hueDistance(hsb[0], stockHue) <= MAX_HUE_DISTANCE;
+	}
+
+	private static boolean isFace(float[] hsb)
+	{
+		return hsb[2] >= MIN_FACE_BRIGHTNESS && hsb[1] < MAX_FACE_SATURATION;
+	}
+
+	private static int recolorPixel(int pixel, double[] stockLch, double[] targetLch, double highlights)
+	{
+		double[] lch = toOklch(pixel);
+		double lightness = raiseHighlights(remapLightness(lch[0], stockLch[0], targetLch[0]), targetLch[0], highlights);
+		double chroma = stockLch[1] == 0 ? 0 : targetLch[1] * lch[1] / stockLch[1];
+		double hue = targetLch[2] + lch[2] - stockLch[2];
+		return toSpritePixel(lightness, chroma, hue);
+	}
+
+	private static int tintFace(int pixel, double faceTint)
+	{
+		double[] lch = toOklch(pixel);
+		return toSpritePixel(lch[0], lch[1] * faceTint, lch[2]);
+	}
+
+	private static double remapLightness(double lightness, double stock, double target)
 	{
 		if (lightness >= stock)
 		{
@@ -68,7 +83,7 @@ final class IconRecolorer
 		return clamp(lightness * target / stock);
 	}
 
-	static double raiseHighlights(double lightness, double target, double highlights)
+	private static double raiseHighlights(double lightness, double target, double highlights)
 	{
 		if (lightness <= target)
 		{
@@ -99,7 +114,7 @@ final class IconRecolorer
 		return new double[]{lightness, Math.hypot(labA, labB), Math.atan2(labB, labA)};
 	}
 
-	private static int fromOklch(double lightness, double chroma, double hue)
+	private static int toSpritePixel(double lightness, double chroma, double hue)
 	{
 		double low = 0;
 		double high = 1;
@@ -120,7 +135,8 @@ final class IconRecolorer
 			}
 			linear = toLinearRgb(lightness, chroma * low, hue);
 		}
-		return (toSrgb(linear[0]) << 16) | (toSrgb(linear[1]) << 8) | toSrgb(linear[2]);
+		int rgb = (toSrgb(linear[0]) << 16) | (toSrgb(linear[1]) << 8) | toSrgb(linear[2]);
+		return rgb == 0 ? 1 : rgb;
 	}
 
 	private static double[] toLinearRgb(double lightness, double chroma, double hue)
