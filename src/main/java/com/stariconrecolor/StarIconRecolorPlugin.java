@@ -61,7 +61,7 @@ public class StarIconRecolorPlugin extends Plugin
 		}
 		else if (INTERFACE_STYLES_GROUP.equals(event.getGroup()))
 		{
-			clientThread.invokeLater(this::reapplyOverrides);
+			clientThread.invokeLater(this::applyOverrides);
 		}
 	}
 
@@ -70,7 +70,7 @@ public class StarIconRecolorPlugin extends Plugin
 	{
 		if (event.getPlugin() != this)
 		{
-			clientThread.invokeLater(this::reapplyOverrides);
+			clientThread.invokeLater(this::applyOverrides);
 		}
 	}
 
@@ -97,17 +97,50 @@ public class StarIconRecolorPlugin extends Plugin
 			if (color == icon.getStockColor())
 			{
 				removeIconOverrides(overrides, icon);
-				continue;
 			}
-
-			StarStyle tabStyle = color.getTabStyle();
-			StarStyle buttonStyle = color.getButtonStyle();
-			applyOverride(overrides, icon.getTabSpriteId(), tabStyle.getBase().getTabSpriteId(), tabStyle);
-			applyOverride(overrides, icon.getButtonSpriteId(), buttonStyle.getBase().getButtonSpriteId(), buttonStyle);
+			else if (isRetroIcon(overrides, icon))
+			{
+				applyRetroOverrides(overrides, icon, color);
+			}
+			else
+			{
+				applyIconOverrides(overrides, icon, color);
+			}
 		}
 
 		client.getWidgetSpriteCache().reset();
 		return true;
+	}
+
+	private boolean isRetroIcon(Map<Integer, SpritePixels> overrides, StarIcon icon)
+	{
+		for (int spriteId : icon.getSpriteIds())
+		{
+			SpritePixels underneath = overrideLayer.getUnderneath(overrides, spriteId);
+			if (underneath == null || !IconRecolorer.containsColor(underneath.getPixels(), icon.getStockColor().getRetroColor()))
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private void applyRetroOverrides(Map<Integer, SpritePixels> overrides, StarIcon icon, StarColor color)
+	{
+		for (int spriteId : icon.getSpriteIds())
+		{
+			SpritePixels retro = overrideLayer.getUnderneath(overrides, spriteId);
+			int[] pixels = IconRecolorer.replaceColor(retro.getPixels(), icon.getStockColor().getRetroColor(), color.getRetroColor());
+			overrideLayer.put(overrides, spriteId, createSprite(retro, pixels));
+		}
+	}
+
+	private void applyIconOverrides(Map<Integer, SpritePixels> overrides, StarIcon icon, StarColor color)
+	{
+		StarStyle tabStyle = color.getTabStyle();
+		StarStyle buttonStyle = color.getButtonStyle();
+		applyOverride(overrides, icon.getTabSpriteId(), tabStyle.getBase().getTabSpriteId(), tabStyle);
+		applyOverride(overrides, icon.getButtonSpriteId(), buttonStyle.getBase().getButtonSpriteId(), buttonStyle);
 	}
 
 	private void applyOverride(Map<Integer, SpritePixels> overrides, int spriteId, int baseSpriteId, StarStyle style)
@@ -122,14 +155,6 @@ public class StarIconRecolorPlugin extends Plugin
 		}
 
 		overrideLayer.put(overrides, spriteId, createSprite(original, style.apply(base.getPixels())));
-	}
-
-	private void reapplyOverrides()
-	{
-		if (overrideLayer.reapply(client.getSpriteOverrides()))
-		{
-			client.getWidgetSpriteCache().reset();
-		}
 	}
 
 	private void removeOverrides()
@@ -169,13 +194,13 @@ public class StarIconRecolorPlugin extends Plugin
 		return sprites[0];
 	}
 
-	private SpritePixels createSprite(SpritePixels original, int[] pixels)
+	private SpritePixels createSprite(SpritePixels template, int[] pixels)
 	{
-		SpritePixels sprite = client.createSpritePixels(pixels, original.getWidth(), original.getHeight());
-		sprite.setOffsetX(original.getOffsetX());
-		sprite.setOffsetY(original.getOffsetY());
-		sprite.setMaxWidth(original.getMaxWidth());
-		sprite.setMaxHeight(original.getMaxHeight());
+		SpritePixels sprite = client.createSpritePixels(pixels, template.getWidth(), template.getHeight());
+		sprite.setOffsetX(template.getOffsetX());
+		sprite.setOffsetY(template.getOffsetY());
+		sprite.setMaxWidth(template.getMaxWidth());
+		sprite.setMaxHeight(template.getMaxHeight());
 		return sprite;
 	}
 
