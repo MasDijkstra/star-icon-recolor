@@ -13,6 +13,7 @@ import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
+import net.runelite.client.events.PluginChanged;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 
@@ -24,6 +25,9 @@ import net.runelite.client.plugins.PluginDescriptor;
 )
 public class StarIconRecolorPlugin extends Plugin
 {
+	private static final String INTERFACE_STYLES_GROUP = "interfaceStyles";
+	private static final float AFTER_OTHER_PLUGINS = -1;
+
 	@Inject
 	private Client client;
 
@@ -34,6 +38,7 @@ public class StarIconRecolorPlugin extends Plugin
 	private StarIconRecolorConfig config;
 
 	private final Map<Integer, SpritePixels> originalSprites = new HashMap<>();
+	private final OverrideLayer<SpritePixels> overrideLayer = new OverrideLayer<>();
 
 	@Override
 	protected void startUp() throws Exception
@@ -47,16 +52,29 @@ public class StarIconRecolorPlugin extends Plugin
 		clientThread.invoke(this::removeOverrides);
 	}
 
-	@Subscribe
+	@Subscribe(priority = AFTER_OTHER_PLUGINS)
 	public void onConfigChanged(ConfigChanged event)
 	{
 		if (StarIconRecolorConfig.GROUP.equals(event.getGroup()))
 		{
 			clientThread.invoke(this::applyOverrides);
 		}
+		else if (INTERFACE_STYLES_GROUP.equals(event.getGroup()))
+		{
+			clientThread.invokeLater(this::reapplyOverrides);
+		}
 	}
 
 	@Subscribe
+	public void onPluginChanged(PluginChanged event)
+	{
+		if (event.getPlugin() != this)
+		{
+			clientThread.invokeLater(this::reapplyOverrides);
+		}
+	}
+
+	@Subscribe(priority = AFTER_OTHER_PLUGINS)
 	public void onGameStateChanged(GameStateChanged event)
 	{
 		if (event.getGameState() == GameState.STARTING)
@@ -99,11 +117,19 @@ public class StarIconRecolorPlugin extends Plugin
 		if (original == null || base == null || base.getWidth() != original.getWidth() || base.getHeight() != original.getHeight())
 		{
 			log.debug("Sprite {} cannot replace sprite {}", baseSpriteId, spriteId);
-			overrides.remove(spriteId);
+			overrideLayer.remove(overrides, spriteId);
 			return;
 		}
 
-		overrides.put(spriteId, createSprite(original, style.apply(base.getPixels())));
+		overrideLayer.put(overrides, spriteId, createSprite(original, style.apply(base.getPixels())));
+	}
+
+	private void reapplyOverrides()
+	{
+		if (overrideLayer.reapply(client.getSpriteOverrides()))
+		{
+			client.getWidgetSpriteCache().reset();
+		}
 	}
 
 	private void removeOverrides()
@@ -117,11 +143,11 @@ public class StarIconRecolorPlugin extends Plugin
 		originalSprites.clear();
 	}
 
-	private static void removeIconOverrides(Map<Integer, SpritePixels> overrides, StarIcon icon)
+	private void removeIconOverrides(Map<Integer, SpritePixels> overrides, StarIcon icon)
 	{
 		for (int spriteId : icon.getSpriteIds())
 		{
-			overrides.remove(spriteId);
+			overrideLayer.remove(overrides, spriteId);
 		}
 	}
 
