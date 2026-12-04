@@ -12,18 +12,18 @@ enum StarIcon
 	QUEST_LIST(JagexStar.QUESTS, StarColor.BLUE, StarIconRecolorConfig::questListColor),
 	ACHIEVEMENT_DIARY(JagexStar.ACHIEVEMENT_DIARIES, StarColor.GREEN, StarIconRecolorConfig::achievementDiaryColor);
 
-	private final JagexStar sprites;
+	private final JagexStar star;
 	private final StarColor stockColor;
 	private final Function<StarIconRecolorConfig, StarColor> colorSetting;
 
 	int getTabSpriteId()
 	{
-		return sprites.getTabSpriteId();
+		return star.getTabSpriteId();
 	}
 
 	int getButtonSpriteId()
 	{
-		return sprites.getButtonSpriteId();
+		return star.getButtonSpriteId();
 	}
 
 	int[] getSpriteIds()
