@@ -49,6 +49,39 @@ final class IconRecolorer
 		return result;
 	}
 
+	static boolean containsColor(int[] pixels, Color color)
+	{
+		int rgb = color.getRGB() & 0xFFFFFF;
+		for (int pixel : pixels)
+		{
+			if (hasColor(pixel, rgb))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	static int[] replaceColor(int[] pixels, Color from, Color to)
+	{
+		int[] result = pixels.clone();
+		int fromRgb = from.getRGB() & 0xFFFFFF;
+		int toRgb = to.getRGB() & 0xFFFFFF;
+		for (int i = 0; i < result.length; i++)
+		{
+			if (hasColor(result[i], fromRgb))
+			{
+				result[i] = (result[i] & 0xFF000000) | toRgb;
+			}
+		}
+		return result;
+	}
+
+	private static boolean hasColor(int pixel, int rgb)
+	{
+		return pixel != 0 && (pixel & 0xFFFFFF) == rgb;
+	}
+
 	private static boolean matchesStock(float[] hsb, float stockHue)
 	{
 		return hsb[1] >= MIN_SATURATION && hsb[2] >= MIN_BRIGHTNESS && hueDistance(hsb[0], stockHue) <= MAX_HUE_DISTANCE;

@@ -1,9 +1,7 @@
 package com.stariconrecolor;
 
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertTrue;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -37,42 +35,50 @@ public class OverrideLayerTest
 	}
 
 	@Test
-	public void reapplyingPutsOursBackOverANewSprite()
+	public void underneathIsTheSpriteWeCoveredWhileOursIsInPlace()
 	{
-		layer.put(overrides, ID, ours);
 		overrides.put(ID, theirs);
-		assertTrue(layer.reapply(overrides));
-		assertSame(ours, overrides.get(ID));
-		layer.remove(overrides, ID);
-		assertSame(theirs, overrides.get(ID));
+		layer.put(overrides, ID, ours);
+		assertSame(theirs, layer.getUnderneath(overrides, ID));
 	}
 
 	@Test
-	public void reapplyingPutsOursBackAfterItWasRemoved()
+	public void underneathIsTheNewSpriteAfterOursWasReplaced()
+	{
+		Object newer = new Object();
+		overrides.put(ID, theirs);
+		layer.put(overrides, ID, ours);
+		overrides.put(ID, newer);
+		assertSame(newer, layer.getUnderneath(overrides, ID));
+	}
+
+	@Test
+	public void underneathIsEmptyAfterOursWasRemovedByAnotherPlugin()
 	{
 		overrides.put(ID, theirs);
 		layer.put(overrides, ID, ours);
 		overrides.remove(ID);
-		assertTrue(layer.reapply(overrides));
-		assertSame(ours, overrides.get(ID));
-		layer.remove(overrides, ID);
-		assertNull(overrides.get(ID));
+		assertNull(layer.getUnderneath(overrides, ID));
 	}
 
 	@Test
-	public void reapplyingDoesNothingWhenOursIsInPlace()
+	public void puttingOverANewSpriteRestoresTheNewSpriteOnRemove()
 	{
+		Object newer = new Object();
+		overrides.put(ID, theirs);
 		layer.put(overrides, ID, ours);
-		assertFalse(layer.reapply(overrides));
+		overrides.put(ID, newer);
+		layer.put(overrides, ID, ours);
+		layer.remove(overrides, ID);
+		assertSame(newer, overrides.get(ID));
 	}
 
 	@Test
 	public void replacingOurSpriteKeepsWhatWasUnderneath()
 	{
-		Object newer = new Object();
 		overrides.put(ID, theirs);
 		layer.put(overrides, ID, ours);
-		layer.put(overrides, ID, newer);
+		layer.put(overrides, ID, new Object());
 		layer.remove(overrides, ID);
 		assertSame(theirs, overrides.get(ID));
 	}
@@ -84,6 +90,5 @@ public class OverrideLayerTest
 		overrides.put(ID, theirs);
 		layer.remove(overrides, ID);
 		assertSame(theirs, overrides.get(ID));
-		assertFalse(layer.reapply(overrides));
 	}
 }
