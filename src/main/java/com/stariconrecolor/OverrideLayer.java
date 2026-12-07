@@ -17,15 +17,7 @@ final class OverrideLayer<T>
 
 	void put(Map<Integer, T> overrides, int id, T sprite)
 	{
-		T below = getUnderneath(overrides, id);
-		if (below == null)
-		{
-			underneath.remove(id);
-		}
-		else
-		{
-			underneath.put(id, below);
-		}
+		underneath.put(id, getUnderneath(overrides, id));
 		overrides.put(id, sprite);
 		applied.put(id, sprite);
 		expected.put(id, sprite);

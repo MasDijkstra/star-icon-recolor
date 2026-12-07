@@ -12,6 +12,7 @@ import net.runelite.api.SpritePixels;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
+import net.runelite.client.config.RuneLiteConfig;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.events.PluginChanged;
@@ -26,7 +27,11 @@ import net.runelite.client.plugins.PluginDescriptor;
 )
 public class StarIconRecolorPlugin extends Plugin
 {
-	private static final Set<String> SPRITE_PLUGIN_GROUPS = Set.of("interfaceStyles", "resourcepacks");
+	private static final String INTERFACE_STYLES_GROUP = "interfaceStyles";
+	private static final String INTERFACE_STYLES_ENABLED_KEY = "interfacestylesplugin";
+	private static final String GAMEFRAME_KEY = "gameframe";
+	private static final Set<String> RETRO_GAMEFRAMES = Set.of("AROUND_2005", "AROUND_2006");
+	private static final Set<String> SPRITE_PLUGIN_GROUPS = Set.of(INTERFACE_STYLES_GROUP, "resourcepacks");
 	private static final float AFTER_OTHER_PLUGINS = -1;
 
 	@Inject
@@ -34,6 +39,9 @@ public class StarIconRecolorPlugin extends Plugin
 
 	@Inject
 	private ClientThread clientThread;
+
+	@Inject
+	private ConfigManager configManager;
 
 	@Inject
 	private StarIconRecolorConfig config;
@@ -110,17 +118,13 @@ public class StarIconRecolorPlugin extends Plugin
 		for (StarIcon icon : StarIcon.values())
 		{
 			StarColor color = icon.getColorSetting().apply(config);
-			if (color == icon.getStockColor())
+			if (color == icon.getStockColor() || shouldStepAside(overrides, icon))
 			{
 				removeIconOverrides(overrides, icon);
 			}
 			else if (isRetroIcon(overrides, icon))
 			{
 				applyRetroOverrides(overrides, icon, color);
-			}
-			else if (!config.overridePackIcons() && isRestyledByAnotherPlugin(overrides, icon))
-			{
-				removeIconOverrides(overrides, icon);
 			}
 			else
 			{
@@ -132,12 +136,26 @@ public class StarIconRecolorPlugin extends Plugin
 		return true;
 	}
 
+	private boolean shouldStepAside(Map<Integer, SpritePixels> overrides, StarIcon icon)
+	{
+		return isRestyledByAnotherPlugin(overrides, icon)
+			&& !config.overridePackIcons()
+			&& !(isInterfaceStylesRetro() && isRetroIcon(overrides, icon));
+	}
+
+	private boolean isInterfaceStylesRetro()
+	{
+		String gameframe = configManager.getConfiguration(INTERFACE_STYLES_GROUP, GAMEFRAME_KEY);
+		return gameframe != null && RETRO_GAMEFRAMES.contains(gameframe)
+			&& Boolean.parseBoolean(configManager.getConfiguration(RuneLiteConfig.GROUP_NAME, INTERFACE_STYLES_ENABLED_KEY));
+	}
+
 	private boolean isRetroIcon(Map<Integer, SpritePixels> overrides, StarIcon icon)
 	{
 		for (int spriteId : icon.getSpriteIds())
 		{
 			SpritePixels underneath = overrideLayer.getUnderneath(overrides, spriteId);
-			if (underneath == null || !IconRecolorer.containsColor(underneath.getPixels(), icon.getStockColor().getRetroColor()))
+			if (underneath == null || !RetroStar.matches(underneath.getPixels()))
 			{
 				return false;
 			}
@@ -162,7 +180,7 @@ public class StarIconRecolorPlugin extends Plugin
 		for (int spriteId : icon.getSpriteIds())
 		{
 			SpritePixels retro = overrideLayer.getUnderneath(overrides, spriteId);
-			int[] pixels = IconRecolorer.replaceColor(retro.getPixels(), icon.getStockColor().getRetroColor(), color.getRetroColor());
+			int[] pixels = RetroStar.recolor(retro.getPixels(), color.getRetroColor());
 			overrideLayer.put(overrides, spriteId, createSprite(retro, pixels));
 		}
 	}
