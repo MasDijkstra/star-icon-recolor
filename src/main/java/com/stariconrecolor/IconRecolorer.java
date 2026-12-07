@@ -10,22 +10,20 @@ final class IconRecolorer
 	private static final float MIN_FACE_BRIGHTNESS = 0.85f;
 	private static final float MAX_FACE_SATURATION = 0.4f;
 	private static final int GAMUT_STEPS = 16;
+	private static final double WARM_SHADOW_HUE_SHIFT = Math.toRadians(35);
+	private static final double WARM_SHADOW_CHROMA_BOOST = 0.4;
 
 	private IconRecolorer()
 	{
 	}
 
-	static int[] recolor(int[] pixels, Color stock, Color target)
-	{
-		return recolor(pixels, stock, target, 1, 1);
-	}
-
-	static int[] recolor(int[] pixels, Color stock, Color target, double highlights, double faceTint)
+	static int[] recolor(int[] pixels, StarStyle style)
 	{
 		int[] result = pixels.clone();
-		float stockHue = toHsb(stock.getRGB())[0];
-		double[] stockLch = toOklch(stock.getRGB());
-		double[] targetLch = toOklch(target.getRGB());
+		int stock = style.getBase().getColor().getRGB();
+		float stockHue = toHsb(stock)[0];
+		double[] stockLch = toOklch(stock);
+		double[] targetLch = toOklch(style.getTargetColor().getRGB());
 
 		for (int i = 0; i < pixels.length; i++)
 		{
@@ -38,11 +36,11 @@ final class IconRecolorer
 			float[] hsb = toHsb(pixel);
 			if (matchesStock(hsb, stockHue))
 			{
-				result[i] = recolorPixel(pixel, stockLch, targetLch, highlights);
+				result[i] = recolorPixel(pixel, stockLch, targetLch, style);
 			}
-			else if (faceTint != 1 && isFace(hsb))
+			else if (style.getFaceTint() != 1 && isFace(hsb))
 			{
-				result[i] = tintFace(pixel, faceTint);
+				result[i] = tintFace(pixel, style.getFaceTint());
 			}
 		}
 
@@ -59,12 +57,18 @@ final class IconRecolorer
 		return hsb[2] >= MIN_FACE_BRIGHTNESS && hsb[1] < MAX_FACE_SATURATION;
 	}
 
-	private static int recolorPixel(int pixel, double[] stockLch, double[] targetLch, double highlights)
+	private static int recolorPixel(int pixel, double[] stockLch, double[] targetLch, StarStyle style)
 	{
 		double[] lch = toOklch(pixel);
-		double lightness = raiseHighlights(remapLightness(lch[0], stockLch[0], targetLch[0]), targetLch[0], highlights);
+		double lightness = raiseHighlights(remapLightness(lch[0], stockLch[0], targetLch[0]), targetLch[0], style.getHighlights());
 		double chroma = stockLch[1] == 0 ? 0 : targetLch[1] * lch[1] / stockLch[1];
 		double hue = targetLch[2] + lch[2] - stockLch[2];
+		if (style.isWarmShadows() && lightness < targetLch[0])
+		{
+			double depth = (targetLch[0] - lightness) / targetLch[0];
+			hue -= WARM_SHADOW_HUE_SHIFT * depth;
+			chroma *= 1 + WARM_SHADOW_CHROMA_BOOST * depth;
+		}
 		return toSpritePixel(lightness, chroma, hue);
 	}
 

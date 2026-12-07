@@ -11,6 +11,7 @@ public class IconRecolorerTest
 {
 	private static final Color STOCK = JagexStar.QUESTS.getColor();
 	private static final Color PINK = StarColor.PINK.getTabStyle().getTargetColor();
+	private static final StarStyle TO_PINK = StarStyle.recolor(JagexStar.QUESTS, PINK.getRGB());
 
 	private static final int TRANSPARENT = 0;
 	private static final int OUTLINE = 0x000001;
@@ -39,14 +40,14 @@ public class IconRecolorerTest
 	@Test
 	public void buttonBaseBecomesTarget()
 	{
-		int[] result = IconRecolorer.recolor(BUTTON, STOCK, PINK);
+		int[] result = IconRecolorer.recolor(BUTTON, TO_PINK);
 		assertClose(PINK.getRGB() & 0xFFFFFF, result[4]);
 	}
 
 	@Test
 	public void buttonNonColoredPixelsAreUntouched()
 	{
-		int[] result = IconRecolorer.recolor(BUTTON, STOCK, PINK);
+		int[] result = IconRecolorer.recolor(BUTTON, TO_PINK);
 		assertEquals(TRANSPARENT, result[0]);
 		assertEquals(OUTLINE, result[1]);
 		assertEquals(SHADOW, result[2]);
@@ -56,7 +57,7 @@ public class IconRecolorerTest
 	@Test
 	public void buttonShadingIsPreserved()
 	{
-		int[] result = IconRecolorer.recolor(BUTTON, STOCK, PINK);
+		int[] result = IconRecolorer.recolor(BUTTON, TO_PINK);
 		double base = lightness(result[4]);
 		assertTrue(lightness(result[7]) < base);
 		assertTrue(lightness(result[8]) > base);
@@ -65,7 +66,7 @@ public class IconRecolorerTest
 	@Test
 	public void lightTargetsKeepHighlightsBelowWhite()
 	{
-		int[] result = IconRecolorer.recolor(BUTTON, STOCK, new Color(0xE8C21C));
+		int[] result = IconRecolorer.recolor(BUTTON, StarStyle.recolor(JagexStar.QUESTS, 0xE8C21C));
 		assertTrue(lightness(result[8]) > lightness(result[4]));
 		assertTrue(lightness(result[8]) < 0.99);
 	}
@@ -73,7 +74,7 @@ public class IconRecolorerTest
 	@Test
 	public void greyTargetsKeepShading()
 	{
-		int[] result = IconRecolorer.recolor(BUTTON, STOCK, new Color(0x303030));
+		int[] result = IconRecolorer.recolor(BUTTON, StarStyle.recolor(JagexStar.QUESTS, 0x303030));
 		assertTrue(lightness(result[7]) < lightness(result[4]));
 		assertTrue(lightness(result[8]) > lightness(result[4]));
 	}
@@ -81,7 +82,7 @@ public class IconRecolorerTest
 	@Test
 	public void medallionFaceAndSilverAreUntouched()
 	{
-		int[] result = IconRecolorer.recolor(MEDALLION, STOCK, PINK);
+		int[] result = IconRecolorer.recolor(MEDALLION, TO_PINK);
 		for (int i = 0; i <= 5; i++)
 		{
 			assertEquals(MEDALLION[i], result[i]);
@@ -92,7 +93,7 @@ public class IconRecolorerTest
 	public void medallionStarAndRimBecomePink()
 	{
 		float pinkHue = hsb(PINK.getRGB() & 0xFFFFFF)[0];
-		int[] result = IconRecolorer.recolor(MEDALLION, STOCK, PINK);
+		int[] result = IconRecolorer.recolor(MEDALLION, TO_PINK);
 		for (int i = 6; i < MEDALLION.length; i++)
 		{
 			assertTrue(IconRecolorer.hueDistance(hsb(result[i])[0], pinkHue) < 20f / 360f);
@@ -102,16 +103,16 @@ public class IconRecolorerTest
 	@Test
 	public void medallionKeepsItsLighterShadeRelativeToButton()
 	{
-		int[] medallion = IconRecolorer.recolor(MEDALLION, STOCK, PINK);
-		int[] button = IconRecolorer.recolor(BUTTON, STOCK, PINK);
+		int[] medallion = IconRecolorer.recolor(MEDALLION, TO_PINK);
+		int[] button = IconRecolorer.recolor(BUTTON, TO_PINK);
 		assertTrue(lightness(medallion[6]) > lightness(button[4]));
 	}
 
 	@Test
 	public void recoloringToStockKeepsIcons()
 	{
-		int[] button = IconRecolorer.recolor(BUTTON, STOCK, STOCK);
-		int[] medallion = IconRecolorer.recolor(MEDALLION, STOCK, STOCK);
+		int[] button = IconRecolorer.recolor(BUTTON, StarStyle.recolor(JagexStar.QUESTS, STOCK.getRGB()));
+		int[] medallion = IconRecolorer.recolor(MEDALLION, StarStyle.recolor(JagexStar.QUESTS, STOCK.getRGB()));
 		for (int i = 0; i < BUTTON.length; i++)
 		{
 			assertClose(BUTTON[i], button[i]);
@@ -125,8 +126,8 @@ public class IconRecolorerTest
 	@Test
 	public void raisingHighlightsLightensLightShades()
 	{
-		int[] normal = IconRecolorer.recolor(BUTTON, STOCK, PINK);
-		int[] raised = IconRecolorer.recolor(BUTTON, STOCK, PINK, 1.5, 1);
+		int[] normal = IconRecolorer.recolor(BUTTON, TO_PINK);
+		int[] raised = IconRecolorer.recolor(BUTTON, TO_PINK.withHighlights(1.5));
 		assertTrue(lightness(raised[8]) > lightness(normal[8]));
 		assertClose(normal[4], raised[4]);
 		assertClose(normal[7], raised[7]);
@@ -135,8 +136,8 @@ public class IconRecolorerTest
 	@Test
 	public void faceTintWhitensTheFace()
 	{
-		int[] normal = IconRecolorer.recolor(MEDALLION, STOCK, PINK);
-		int[] whitened = IconRecolorer.recolor(MEDALLION, STOCK, PINK, 1, 0.4);
+		int[] normal = IconRecolorer.recolor(MEDALLION, TO_PINK);
+		int[] whitened = IconRecolorer.recolor(MEDALLION, TO_PINK.withFaceTint(0.4));
 		assertTrue(chroma(whitened[4]) < chroma(FACE));
 		assertEquals(lightness(FACE), lightness(whitened[4]), 0.01);
 		for (int i = 6; i < MEDALLION.length; i++)
@@ -147,11 +148,27 @@ public class IconRecolorerTest
 	}
 
 	@Test
+	public void warmShadowsTurnShadesTowardOrange()
+	{
+		StarStyle yellow = StarStyle.recolor(JagexStar.QUESTS, 0xF0C000);
+		int[] plain = IconRecolorer.recolor(BUTTON, yellow);
+		int[] warm = IconRecolorer.recolor(BUTTON, yellow.withWarmShadows(true));
+		assertTrue(hue(warm[7]) < hue(plain[7]));
+		assertClose(plain[4], warm[4]);
+		assertEquals(plain[8], warm[8]);
+	}
+
+	@Test
 	public void inputIsNotModified()
 	{
 		int[] copy = MEDALLION.clone();
-		IconRecolorer.recolor(MEDALLION, STOCK, PINK);
+		IconRecolorer.recolor(MEDALLION, TO_PINK);
 		assertArrayEquals(copy, MEDALLION);
+	}
+
+	private static double hue(int rgb)
+	{
+		return IconRecolorer.toOklch(rgb)[2];
 	}
 
 	private static double lightness(int rgb)

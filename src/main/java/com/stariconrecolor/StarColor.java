@@ -17,7 +17,7 @@ public enum StarColor
 {
 	RED("Red", 0xD81714, exact(MINIGAMES)),
 	ORANGE("Orange", 0xD86622, exact(ADVENTURE_PATHS)),
-	YELLOW("Yellow", 0xD49B00, recolor(KOUREND, 0xE1B91F)),
+	YELLOW("Yellow", 0xD49B00, recolor(KOUREND, 0xF0C000).withWarmShadows(true)),
 	GREEN("Green", 0x47A040, exact(ACHIEVEMENT_DIARIES)),
 	TEAL("Teal", 0x198F87, recolor(KOUREND, 0x1FA39A)),
 	BLUE("Blue", 0x0000F9, exact(QUESTS)),
