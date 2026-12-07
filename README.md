@@ -1,6 +1,6 @@
 # Star Icon Recolor
 
-This plugin allows you to recolor the "Star" icons for Character Summary, Quest List, and Achievement Diaries.
+This plugin allows you to recolor the "Star" icons for Character Summary, Quest List, Achievement Diaries, and Adventure Paths.
 
 ![Recolored Character Summary, Quest List and Achievement Diary icons](docs/example.png)
 

@@ -10,7 +10,8 @@ enum StarIcon
 {
 	CHARACTER_SUMMARY(JagexStar.CHARACTER_SUMMARY, StarColor.BROWN, StarIconRecolorConfig::characterSummaryColor),
 	QUEST_LIST(JagexStar.QUESTS, StarColor.BLUE, StarIconRecolorConfig::questListColor),
-	ACHIEVEMENT_DIARY(JagexStar.ACHIEVEMENT_DIARIES, StarColor.GREEN, StarIconRecolorConfig::achievementDiaryColor);
+	ACHIEVEMENT_DIARIES(JagexStar.ACHIEVEMENT_DIARIES, StarColor.GREEN, StarIconRecolorConfig::achievementDiariesColor),
+	ADVENTURE_PATHS(JagexStar.ADVENTURE_PATHS, StarColor.ORANGE, StarIconRecolorConfig::adventurePathsColor);
 
 	private final JagexStar star;
 	private final StarColor stockColor;

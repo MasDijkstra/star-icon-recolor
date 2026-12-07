@@ -3,11 +3,20 @@ package com.stariconrecolor;
 import net.runelite.client.config.Config;
 import net.runelite.client.config.ConfigGroup;
 import net.runelite.client.config.ConfigItem;
+import net.runelite.client.config.ConfigSection;
 
 @ConfigGroup(StarIconRecolorConfig.GROUP)
 public interface StarIconRecolorConfig extends Config
 {
 	String GROUP = "star-icon-recolor";
+
+	@ConfigSection(
+		name = "Adventure Paths",
+		description = "Only needed if you have Adventure Paths enabled in game.",
+		position = 3,
+		closedByDefault = true
+	)
+	String ADVENTURE_PATHS_SECTION = "adventurePaths";
 
 	@ConfigItem(
 		keyName = "characterSummaryColor",
@@ -32,13 +41,25 @@ public interface StarIconRecolorConfig extends Config
 	}
 
 	@ConfigItem(
-		keyName = "achievementDiaryColor",
+		keyName = "achievementDiariesColor",
 		name = "Achievement Diaries",
 		description = "Color of the Achievement Diaries star icon. Default: Green",
 		position = 2
 	)
-	default StarColor achievementDiaryColor()
+	default StarColor achievementDiariesColor()
 	{
 		return StarColor.GREEN;
+	}
+
+	@ConfigItem(
+		keyName = "adventurePathsColor",
+		name = "Adventure Paths",
+		description = "Color of the Adventure Paths star icon. Default: Orange",
+		position = 4,
+		section = ADVENTURE_PATHS_SECTION
+	)
+	default StarColor adventurePathsColor()
+	{
+		return StarColor.ORANGE;
 	}
 }

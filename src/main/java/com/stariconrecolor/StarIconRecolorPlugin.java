@@ -20,8 +20,8 @@ import net.runelite.client.plugins.PluginDescriptor;
 @Slf4j
 @PluginDescriptor(
 	name = "Star Icon Recolor",
-	description = "Recolors the Character Summary, Quest List and Achievement Diaries star icons to colors of your choice",
-	tags = {"quest", "diary", "achievement", "character summary", "tab", "stone", "icon", "recolor", "color"}
+	description = "Recolors the Character Summary, Quest List, Achievement Diaries and Adventure Paths star icons to colors of your choice",
+	tags = {"quest", "diary", "achievement", "character summary", "adventure paths", "tab", "stone", "icon", "recolor", "color"}
 )
 public class StarIconRecolorPlugin extends Plugin
 {
