@@ -1,7 +1,9 @@
 package com.stariconrecolor;
 
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -90,5 +92,46 @@ public class OverrideLayerTest
 		overrides.put(ID, theirs);
 		layer.remove(overrides, ID);
 		assertSame(theirs, overrides.get(ID));
+	}
+
+	@Test
+	public void untouchedWhileOursIsShowing()
+	{
+		layer.put(overrides, ID, ours);
+		assertTrue(layer.isUntouched(overrides));
+	}
+
+	@Test
+	public void touchedAfterAnotherPluginReplacedOurs()
+	{
+		layer.put(overrides, ID, ours);
+		overrides.put(ID, theirs);
+		assertFalse(layer.isUntouched(overrides));
+	}
+
+	@Test
+	public void touchedAfterAnotherPluginRemovedOurs()
+	{
+		layer.put(overrides, ID, ours);
+		overrides.remove(ID);
+		assertFalse(layer.isUntouched(overrides));
+	}
+
+	@Test
+	public void untouchedWhileTheSpriteWeSteppedAsideForIsShowing()
+	{
+		overrides.put(ID, theirs);
+		layer.put(overrides, ID, ours);
+		layer.remove(overrides, ID);
+		assertTrue(layer.isUntouched(overrides));
+	}
+
+	@Test
+	public void touchedAfterTheSpriteWeSteppedAsideForWasRemoved()
+	{
+		overrides.put(ID, theirs);
+		layer.remove(overrides, ID);
+		overrides.remove(ID);
+		assertFalse(layer.isUntouched(overrides));
 	}
 }

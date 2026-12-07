@@ -3,6 +3,7 @@ package com.stariconrecolor;
 import com.google.inject.Provides;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import javax.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
@@ -25,7 +26,7 @@ import net.runelite.client.plugins.PluginDescriptor;
 )
 public class StarIconRecolorPlugin extends Plugin
 {
-	private static final String INTERFACE_STYLES_GROUP = "interfaceStyles";
+	private static final Set<String> SPRITE_PLUGIN_GROUPS = Set.of("interfaceStyles", "resourcepacks");
 	private static final float AFTER_OTHER_PLUGINS = -1;
 
 	@Inject
@@ -59,27 +60,42 @@ public class StarIconRecolorPlugin extends Plugin
 		{
 			clientThread.invoke(this::applyOverrides);
 		}
-		else if (INTERFACE_STYLES_GROUP.equals(event.getGroup()))
+		else if (SPRITE_PLUGIN_GROUPS.contains(event.getGroup()))
 		{
-			clientThread.invokeLater(this::applyOverrides);
+			reapplyAfterOtherPlugins();
 		}
 	}
 
-	@Subscribe
+	@Subscribe(priority = AFTER_OTHER_PLUGINS)
 	public void onPluginChanged(PluginChanged event)
 	{
 		if (event.getPlugin() != this)
 		{
-			clientThread.invokeLater(this::applyOverrides);
+			reapplyAfterOtherPlugins();
 		}
 	}
 
 	@Subscribe(priority = AFTER_OTHER_PLUGINS)
 	public void onGameStateChanged(GameStateChanged event)
 	{
-		if (event.getGameState() == GameState.STARTING)
+		GameState state = event.getGameState();
+		if (state == GameState.LOGIN_SCREEN || state == GameState.LOGGED_IN)
 		{
-			clientThread.invoke(this::applyOverrides);
+			reapplyAfterOtherPlugins();
+		}
+	}
+
+	private void reapplyAfterOtherPlugins()
+	{
+		// Resource Packs defers its sprite reloads to go last, so we wait for the end of the tick to go after it
+		clientThread.invokeLater(() -> clientThread.invokeAtTickEnd(this::reapplyIfChanged));
+	}
+
+	private void reapplyIfChanged()
+	{
+		if (!overrideLayer.isUntouched(client.getSpriteOverrides()))
+		{
+			applyOverrides();
 		}
 	}
 
@@ -102,6 +118,10 @@ public class StarIconRecolorPlugin extends Plugin
 			{
 				applyRetroOverrides(overrides, icon, color);
 			}
+			else if (!config.overridePackIcons() && isRestyledByAnotherPlugin(overrides, icon))
+			{
+				removeIconOverrides(overrides, icon);
+			}
 			else
 			{
 				applyIconOverrides(overrides, icon, color);
@@ -123,6 +143,18 @@ public class StarIconRecolorPlugin extends Plugin
 			}
 		}
 		return true;
+	}
+
+	private boolean isRestyledByAnotherPlugin(Map<Integer, SpritePixels> overrides, StarIcon icon)
+	{
+		for (int spriteId : icon.getSpriteIds())
+		{
+			if (overrideLayer.getUnderneath(overrides, spriteId) != null)
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private void applyRetroOverrides(Map<Integer, SpritePixels> overrides, StarIcon icon, StarColor color)

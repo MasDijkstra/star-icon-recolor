@@ -18,6 +18,14 @@ public interface StarIconRecolorConfig extends Config
 	)
 	String ADVENTURE_PATHS_SECTION = "adventurePaths";
 
+	@ConfigSection(
+		name = "Resource Packs",
+		description = "Only needed if you use the Resource Packs plugin.",
+		position = 5,
+		closedByDefault = true
+	)
+	String RESOURCE_PACKS_SECTION = "resourcePacks";
+
 	@ConfigItem(
 		keyName = "characterSummaryColor",
 		name = "Character Summary",
@@ -61,5 +69,17 @@ public interface StarIconRecolorConfig extends Config
 	default StarColor adventurePathsColor()
 	{
 		return StarColor.ORANGE;
+	}
+
+	@ConfigItem(
+		keyName = "overridePackIcons",
+		name = "Override pack icons",
+		description = "Show your recolored stars instead of your resource pack's star icons.",
+		position = 6,
+		section = RESOURCE_PACKS_SECTION
+	)
+	default boolean overridePackIcons()
+	{
+		return false;
 	}
 }

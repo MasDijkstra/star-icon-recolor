@@ -7,6 +7,7 @@ final class OverrideLayer<T>
 {
 	private final Map<Integer, T> applied = new HashMap<>();
 	private final Map<Integer, T> underneath = new HashMap<>();
+	private final Map<Integer, T> expected = new HashMap<>();
 
 	T getUnderneath(Map<Integer, T> overrides, int id)
 	{
@@ -27,24 +28,36 @@ final class OverrideLayer<T>
 		}
 		overrides.put(id, sprite);
 		applied.put(id, sprite);
+		expected.put(id, sprite);
+	}
+
+	boolean isUntouched(Map<Integer, T> overrides)
+	{
+		for (Map.Entry<Integer, T> entry : expected.entrySet())
+		{
+			if (overrides.get(entry.getKey()) != entry.getValue())
+			{
+				return false;
+			}
+		}
+		return true;
 	}
 
 	void remove(Map<Integer, T> overrides, int id)
 	{
 		T ours = applied.remove(id);
 		T previous = underneath.remove(id);
-		if (ours == null || overrides.get(id) != ours)
+		if (ours != null && overrides.get(id) == ours)
 		{
-			return;
+			if (previous == null)
+			{
+				overrides.remove(id);
+			}
+			else
+			{
+				overrides.put(id, previous);
+			}
 		}
-
-		if (previous == null)
-		{
-			overrides.remove(id);
-		}
-		else
-		{
-			overrides.put(id, previous);
-		}
+		expected.put(id, overrides.get(id));
 	}
 }
