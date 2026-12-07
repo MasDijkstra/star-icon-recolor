@@ -187,8 +187,8 @@ public class StarIconRecolorPlugin extends Plugin
 
 	private void applyIconOverrides(Map<Integer, SpritePixels> overrides, StarIcon icon, StarColor color)
 	{
-		StarStyle tabStyle = color.getTabStyle();
-		StarStyle buttonStyle = color.getButtonStyle();
+		StarStyle tabStyle = color.getStyle();
+		StarStyle buttonStyle = tabStyle.forSmallButton();
 		applyOverride(overrides, icon.getTabSpriteId(), tabStyle.getBase().getTabSpriteId(), tabStyle);
 		applyOverride(overrides, icon.getButtonSpriteId(), buttonStyle.getBase().getButtonSpriteId(), buttonStyle);
 	}

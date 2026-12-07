@@ -10,7 +10,7 @@ import org.junit.Test;
 public class IconRecolorerTest
 {
 	private static final Color STOCK = JagexStar.QUESTS.getColor();
-	private static final Color PINK = StarColor.PINK.getTabStyle().getTargetColor();
+	private static final Color PINK = StarColor.PINK.getStyle().getTargetColor();
 	private static final StarStyle TO_PINK = StarStyle.recolor(JagexStar.QUESTS, PINK.getRGB());
 
 	private static final int TRANSPARENT = 0;
