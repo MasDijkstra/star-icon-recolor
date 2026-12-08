@@ -1,6 +1,7 @@
 package com.stariconrecolor;
 
 import com.google.inject.Provides;
+import java.awt.Color;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -22,8 +23,8 @@ import net.runelite.client.plugins.PluginDescriptor;
 @Slf4j
 @PluginDescriptor(
 	name = "Star Icon Recolor",
-	description = "Recolors the Character Summary, Quest List, Achievement Diaries and Adventure Paths star icons to colors of your choice",
-	tags = {"quest", "diary", "achievement", "character summary", "adventure paths", "tab", "stone", "icon", "recolor", "color"}
+	description = "Recolors the Character Summary, Quest List, and Achievement Diaries star icons to colors of your choice",
+	tags = {"quest", "diary", "achievement", "character summary", "adventure paths", "tab", "stone", "star", "icon", "recolor", "color", "custom"}
 )
 public class StarIconRecolorPlugin extends Plugin
 {
@@ -118,17 +119,18 @@ public class StarIconRecolorPlugin extends Plugin
 		for (StarIcon icon : StarIcon.values())
 		{
 			StarColor color = icon.getColorSetting().apply(config);
+			Color customColor = icon.getCustomColorSetting().apply(config);
 			if (color == icon.getStockColor() || shouldStepAside(overrides, icon))
 			{
 				removeIconOverrides(overrides, icon);
 			}
 			else if (isRetroIcon(overrides, icon))
 			{
-				applyRetroOverrides(overrides, icon, color);
+				applyRetroOverrides(overrides, icon, color.getRetroColor(customColor));
 			}
 			else
 			{
-				applyIconOverrides(overrides, icon, color);
+				applyIconOverrides(overrides, icon, color.getStyle(customColor));
 			}
 		}
 
@@ -175,19 +177,18 @@ public class StarIconRecolorPlugin extends Plugin
 		return false;
 	}
 
-	private void applyRetroOverrides(Map<Integer, SpritePixels> overrides, StarIcon icon, StarColor color)
+	private void applyRetroOverrides(Map<Integer, SpritePixels> overrides, StarIcon icon, Color retroColor)
 	{
 		for (int spriteId : icon.getSpriteIds())
 		{
 			SpritePixels retro = overrideLayer.getUnderneath(overrides, spriteId);
-			int[] pixels = RetroStar.recolor(retro.getPixels(), color.getRetroColor());
+			int[] pixels = RetroStar.recolor(retro.getPixels(), retroColor);
 			overrideLayer.put(overrides, spriteId, createSprite(retro, pixels));
 		}
 	}
 
-	private void applyIconOverrides(Map<Integer, SpritePixels> overrides, StarIcon icon, StarColor color)
+	private void applyIconOverrides(Map<Integer, SpritePixels> overrides, StarIcon icon, StarStyle tabStyle)
 	{
-		StarStyle tabStyle = color.getStyle();
 		StarStyle buttonStyle = tabStyle.forSmallButton();
 		applyOverride(overrides, icon.getTabSpriteId(), tabStyle.getBase().getTabSpriteId(), tabStyle);
 		applyOverride(overrides, icon.getButtonSpriteId(), buttonStyle.getBase().getButtonSpriteId(), buttonStyle);
